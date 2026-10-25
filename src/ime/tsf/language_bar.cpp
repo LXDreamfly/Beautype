@@ -18,6 +18,36 @@ namespace {
 const CLSID kClsidBeautypeTSF = {
     0xB17E78C8, 0xABAF, 0x4891, {0x84, 0x41, 0x42, 0xFC, 0x45, 0xF4, 0x75, 0xA4}};
 
+static bool SystemIsDarkForMenu() {
+  HKEY hk = nullptr;
+  if (::RegOpenKeyExW(HKEY_CURRENT_USER,
+                      L"Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize",
+                      0, KEY_READ, &hk) != ERROR_SUCCESS) {
+    return false;
+  }
+  DWORD value = 1, size = sizeof(value), type = 0;
+  const LONG ret = ::RegQueryValueExW(hk, L"AppsUseLightTheme", nullptr, &type,
+                                      reinterpret_cast<LPBYTE>(&value), &size);
+  ::RegCloseKey(hk);
+  return ret == ERROR_SUCCESS && value == 0;
+}
+static void EnableNativeMenuDarkMode() {
+  if (!SystemIsDarkForMenu()) {
+    return;
+  }
+  HMODULE ux = ::LoadLibraryW(L"uxtheme.dll");
+  if (ux == nullptr) {
+    return;
+  }
+  typedef int(WINAPI* PFNSetPreferredAppMode)(int);  // PreferredAppMode::AllowDark = 1
+  PFNSetPreferredAppMode fn =
+      reinterpret_cast<PFNSetPreferredAppMode>(::GetProcAddress(ux, MAKEINTRESOURCEA(135)));
+  if (fn != nullptr) {
+    fn(1);
+  }
+  ::FreeLibrary(ux);
+}
+
 // 程序化绘制 16x16 语言栏图标（中文态“中”/英文态“A”），避免依赖外部图标文件
 HICON MakeTextIcon(const wchar_t* text, COLORREF bg, COLORREF fg) {
   const int kSize = 16;
@@ -267,6 +297,7 @@ STDMETHODIMP LanguageBarButton::OnClick(TfLBIClick click, POINT pt,
     }
     HMENU menu = BuildPopupMenu();
     if (menu != nullptr) {
+      EnableNativeMenuDarkMode();  // 原生菜单跟随系统深浅色（WPS 等宿主也生效）
       const UINT cmd = TrackPopupMenu(menu, TPM_RETURNCMD | TPM_NONOTIFY |
                                                 TPM_RIGHTBUTTON,
                                       pt.x, pt.y, 0, hwnd, nullptr);
