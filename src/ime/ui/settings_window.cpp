@@ -23,6 +23,7 @@
 #include <exception>
 #include <filesystem>
 #include <functional>
+#include <mutex>
 #include <string>
 
 #include <windows.h>
@@ -568,6 +569,10 @@ void RefreshAllControls(SettingsContext* ctx) {
   RefreshBgLabel(ctx);
   RefreshSkinModeControls(ctx);  // v3：radio 自绘态 + 输入框模式控件显隐 + 对齐数值
   InvalidateRect(ctx->dlg, nullptr, TRUE);
+  EnumChildWindows(ctx->dlg, [](HWND child, LPARAM) -> BOOL {
+    InvalidateRect(child, nullptr, TRUE);
+    return TRUE;
+  }, 0);
 }
 
 // ---- v3 皮肤模式二选一：按 draft.skin.mode 显示/隐藏输入框模式的专属控件 ----
@@ -990,6 +995,16 @@ void SavePreset(SettingsContext* ctx) {
   }
   const std::wstring path =
       PresetsDir(ctx->config_dir) + L"\\" + trimmed + L".yaml";
+  if (std::filesystem::exists(std::filesystem::path(path))) {
+    std::wstring msg = trimmed + L" 已存在，是否覆盖？";
+    const int over = MessageBoxW(
+        ctx->dlg, msg.c_str(),
+        ime::i18n::TrW(ime::i18n::Str::kSettingsTitle),
+        MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2);
+    if (over != IDYES) {
+      return;
+    }
+  }
   // 防御：写 presets 中文配置名可能抛异常（已用 u8path 根治路径编码，此处仍
   // 兜底防止任何未捕获异常 → terminate → 闪退，数据丢失）。
   bool preset_ok = false;
@@ -1050,6 +1065,33 @@ void LoadPreset(SettingsContext* ctx) {
   // 与打开窗口时同样的 @ 字体名归一化（防竖排 @ 字体名被判无效）
   if (!loaded.font.family.empty() && loaded.font.family[0] == '@') {
     loaded.font.family = loaded.font.family.substr(1);
+  }
+  // 路径基准修正：preset 文件在 presets/ 子目录，但 yaml 里图片路径约定为相对
+  // config 根（"skins/xxx.png"）。LoadThemeFromYaml 按 preset 所在目录解析会错成
+  // presets/skins/xxx.png（不存在）。这里统一转成相对 config 根的相对路径，这样
+  // 后续「保存并应用」写入 theme.yaml 后，server 按 config 根解析正确。
+  {
+    const auto cfg = std::filesystem::path(ctx->config_dir);
+    auto fix_to_config_rel = [&](std::string& p) {
+      if (p.empty()) return;
+      std::error_code ec;
+      auto fp = std::filesystem::path(p).lexically_normal();
+      // 若路径里含 \presets\ → 去掉这一层（preset 解析时多拼了 presets/）
+      const auto w = fp.wstring();
+      const std::wstring marker = L"\\presets\\";
+      const auto pos = w.find(marker);
+      if (pos != std::wstring::npos) {
+        fp = cfg / w.substr(pos + marker.size());
+      }
+      // 统一取相对 config 根的相对路径（绝对路径也一并规范化）
+      const auto rel = std::filesystem::relative(fp, cfg, ec);
+      if (!ec && !rel.empty() && rel.is_relative()) {
+        p = rel.string();
+      }
+    };
+    fix_to_config_rel(loaded.skin.role_image);
+    fix_to_config_rel(loaded.skin.frame_image);
+    fix_to_config_rel(loaded.background_image);
   }
   ctx->draft = loaded;
   RefreshAllControls(ctx);
@@ -1522,15 +1564,6 @@ LRESULT CALLBACK SettingsWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPar
       }
       return 0;
     case WM_ERASEBKGND:
-      {
-        const HDC hdc = reinterpret_cast<HDC>(wParam);
-        RECT rc;
-        GetClientRect(hwnd, &rc);
-        const std::uint32_t bg = (IsSystemDarkMode() ? &kPaletteDark : &kPaletteLight)->bg_top;
-        HBRUSH br = CreateSolidBrush(RGB((bg >> 16) & 0xFF, (bg >> 8) & 0xFF, bg & 0xFF));
-        FillRect(hdc, &rc, br);
-        DeleteObject(br);
-      }
       return 1;
     case WM_DRAWITEM:
       if (ctx != nullptr) {
@@ -1855,6 +1888,21 @@ LRESULT CALLBACK SettingsWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPar
 
 bool RunSettingsDialog(HWND owner, const std::string& config_dir,
                        std::function<void(const skin::Theme&)> on_apply) {
+  {
+    static std::once_flag g_terminate_once;
+    std::call_once(g_terminate_once, [] {
+      std::set_terminate([] {
+        try {
+          std::rethrow_exception(std::current_exception());
+        } catch (const std::exception& e) {
+          ::ime::LogF("[FATAL] 未捕获 C++ 异常: %s\n", e.what());
+        } catch (...) {
+          ::ime::LogF("[FATAL] 未捕获未知异常\n");
+        }
+        std::abort();
+      });
+    });
+  }
   ime::i18n::ReloadLanguage();
   RefreshPalette();  // 打开时按系统深浅色选调色板（WM_SETTINGCHANGE 实时切换）
   // DPI 缩放：窗口创建前设 scale（基于 owner 所在屏，无 owner 用主屏 dpi）。
@@ -2732,15 +2780,6 @@ LRESULT CALLBACK ColorPickerProc(HWND hwnd, UINT msg, WPARAM wParam,
       }
       break;
     case WM_ERASEBKGND:
-      {
-        const HDC hdc = reinterpret_cast<HDC>(wParam);
-        RECT rc;
-        GetClientRect(hwnd, &rc);
-        const std::uint32_t bg = (IsSystemDarkMode() ? &kPaletteDark : &kPaletteLight)->bg_top;
-        HBRUSH br = CreateSolidBrush(RGB((bg >> 16) & 0xFF, (bg >> 8) & 0xFF, bg & 0xFF));
-        FillRect(hdc, &rc, br);
-        DeleteObject(br);
-      }
       return 1;
     case WM_PAINT:
       if (ctx != nullptr) {

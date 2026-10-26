@@ -4,6 +4,7 @@
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
+#include <sstream>
 #include <string>
 #include <utility>
 
@@ -36,12 +37,12 @@ std::string WidenPathToUtf8(const std::wstring& ws) {
 }
 
 std::string ResolveImagePath(const std::string& p, const std::string& yaml_path) {
-  const std::filesystem::path raw(p);
   if (p.empty()) return "";  // 空字符串直接返回空，不要解析成目录路径！
+  const std::filesystem::path raw(p);
   if (raw.is_absolute()) {
     return p;
   }
-  const std::filesystem::path base = std::filesystem::path(yaml_path).parent_path();
+  const std::filesystem::path base = std::filesystem::u8path(yaml_path).parent_path();
   return WidenPathToUtf8((base / raw).wstring());
 }
 
@@ -187,7 +188,18 @@ bool LoadThemeFromYaml(const std::string& path, Theme* out) {
   }
   YAML::Node root;
   try {
-    root = YAML::LoadFile(path);
+    // 中文配置名读盘修复（与 WriteThemeToYaml 写盘对称）：YAML::LoadFile 内部用
+    // 窄 fopen，Windows 按 GBK 解释 UTF-8 字节 → bt兔.yaml 等中文文件名直接 bad file
+    // 打不开。改为 u8path 转宽字符路径 → ifstream 读全文到内存 → YAML::Load 字符串。
+    const std::filesystem::path fs_path = std::filesystem::u8path(path);
+    std::ifstream in(fs_path, std::ios::binary);
+    if (!in) {
+      ::ime::LogF( "[skin] theme.yaml 打开失败(宽字符路径): %s\n", path.c_str());
+      return false;
+    }
+    std::ostringstream ss;
+    ss << in.rdbuf();
+    root = YAML::Load(ss.str());
   } catch (const YAML::Exception& e) {
     ::ime::LogF( "[skin] theme.yaml 解析失败: %s\n", e.what());
     return false;
@@ -197,6 +209,7 @@ bool LoadThemeFromYaml(const std::string& path, Theme* out) {
     return false;
   }
 
+  try {
   Theme t = DefaultTheme();
   if (root["name"]) {
     t.name = root["name"].as<std::string>();
@@ -264,6 +277,10 @@ bool LoadThemeFromYaml(const std::string& path, Theme* out) {
 
   *out = std::move(t);
   return true;
+  } catch (const std::exception& e) {
+    ::ime::LogF( "[skin] theme.yaml 字段解析抛异常(已捕获): %s\n", e.what());
+    return false;
+  }
 }
 
 }  // namespace ime::skin
