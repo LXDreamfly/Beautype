@@ -69,6 +69,8 @@ call_uninstaller:
   Sleep 2000
   nsExec::Exec 'taskkill /f /im BeautypeServer.exe'
   nsExec::Exec 'taskkill /f /im rime_server.exe'
+  nsExec::Exec 'taskkill /f /im BeautypeDeployer.exe'
+  Sleep 500
   nsExec::Exec 'taskkill /f /im pet_preview.exe'
   Sleep 1000  ; 等 pet_preview.exe 文件锁释放（否则下方 RMDir /r "$R1\pet" 静默失败）
   ExecWait '"$R1\register_tip.exe" /u'
@@ -113,6 +115,8 @@ Section "Beautype"
   Sleep 2000
   nsExec::Exec 'taskkill /f /im BeautypeServer.exe'
   nsExec::Exec 'taskkill /f /im rime_server.exe'
+  nsExec::Exec 'taskkill /f /im BeautypeDeployer.exe'
+  Sleep 500
 
   SetOverwrite try
   SetOutPath $INSTDIR
@@ -217,6 +221,8 @@ Section "Uninstall"
   Sleep 2000
   nsExec::Exec 'taskkill /f /im BeautypeServer.exe'
   nsExec::Exec 'taskkill /f /im rime_server.exe'
+  nsExec::Exec 'taskkill /f /im BeautypeDeployer.exe'
+  Sleep 500
   nsExec::Exec 'taskkill /f /im pet_preview.exe'
   Sleep 1000  ; 等 pet_preview.exe 文件锁释放（taskkill 后 OS 释放句柄有延迟，
               ; 否则 RMDir /r "$INSTDIR\pet" 静默失败留 exe+riv 残留）
