@@ -2090,6 +2090,7 @@ bool RunSettingsDialog(HWND owner, const std::string& config_dir,
   ::SendMessageW(dlg, WM_SETREDRAW, TRUE, 0);
   ::RedrawWindow(dlg, nullptr, nullptr,
                  RDW_ALLCHILDREN | RDW_ERASE | RDW_FRAME | RDW_INVALIDATE);
+  ::UpdateWindow(dlg);
   ::SetWindowPos(dlg, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE);
   ::ShowWindow(dlg, SW_SHOW);
   // 打开即前台（修复「打开后需要手动点击才能显示」）
@@ -2921,6 +2922,7 @@ bool RunColorPicker(HWND owner, std::uint32_t* target) {
   ::SendMessageW(dlg, WM_SETREDRAW, TRUE, 0);
   ::RedrawWindow(dlg, nullptr, nullptr,
                  RDW_ALLCHILDREN | RDW_ERASE | RDW_FRAME | RDW_INVALIDATE);
+  ::UpdateWindow(dlg);
   ::SetWindowPos(dlg, HWND_NOTOPMOST, 0, 0, 0, 0,
                  SWP_NOMOVE | SWP_NOSIZE);
   ::ShowWindow(dlg, SW_SHOW);
