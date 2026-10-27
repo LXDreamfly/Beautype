@@ -1,6 +1,4 @@
 ﻿; Beautype installation script
-; 所有文件路径均为相对本脚本目录（${__FILEDIR__}，NSIS 3.0+），克隆后无需改路径；
-; 打包前按 README 产物映射把构建产物放入 packaging\Beautype\ 对应位置即可。
 !include FileFunc.nsh
 !include LogicLib.nsh
 !include MUI2.nsh
@@ -9,7 +7,7 @@
 
 Unicode true
 
-!define BEAUTYPE_VERSION 1.1.2
+!define BEAUTYPE_VERSION 1.1.3
 !define REG_UNINST_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\Beautype"
 ; 出厂默认桌宠皮肤文件名（与 src 三处 kDefaultRivName 约定一致；换默认动画时
 ; 把新 .riv 命名为 beautype_pet.riv 替换 packaging\Beautype\pet\ 下同名文件即可）

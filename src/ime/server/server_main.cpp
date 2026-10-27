@@ -547,8 +547,11 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, LPWSTR lpstrCmdLine, int) {
     if (!newest_preset.empty()) {
       ime::skin::Theme saved = theme;
       if (ime::skin::LoadThemeFromYaml(ToUtf8(newest_preset), &saved)) {
+        saved.background_image = theme.background_image;
+        saved.skin.role_image  = theme.skin.role_image;
+        saved.skin.frame_image = theme.skin.frame_image;
         theme = saved;
-        LOG("[server] 自动读取用户最新配置: %s\n",
+        LOG("[server] 自动读取用户最新配置: %s (图片路径保留自 theme.yaml)\n",
             newest_preset.filename().string().c_str());
       }
     }
