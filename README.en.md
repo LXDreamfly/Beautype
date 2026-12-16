@@ -134,7 +134,7 @@ Verified on Windows 10/11 x64 (consistent with `docs/dev-guide.md`). This source
 | CMake | ≥ 3.20 (bundled with VS2022 Build Tools) | Build system |
 | Git | Windows build | Submodules / patches |
 | vcpkg | triplet `x64-windows-static` (plus `x86-windows-static` for the x86 build); install glog / gflags / leveldb / marisa / opencc / yaml-cpp | librime static dependencies |
-| Boost 1.87.0 | headers (parent dir `C:/boost_inc`) + b2 static libs (x64: `stage/lib`; x86: `stage-x86/lib`, address-model=32) | WeaselIPC serialization |
+| Boost 1.87.0 | headers + b2 static libs (x64: `<boost_root>/stage/lib`; x86: `<boost_root>/stage-x86/lib`, address-model=32) | WeaselIPC serialization |
 | NSIS 3 | packaging step only | Build BeautypeSetup.exe |
 
 ### Fetch third-party dependencies (order matters)

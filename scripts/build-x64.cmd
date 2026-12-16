@@ -13,10 +13,17 @@ if "%LIBRIME_SOURCE_DIR%"=="" (
   if exist third_party\librime\CMakeLists.txt (
     set LIBRIME_SOURCE_DIR=%CD%\third_party\librime
   ) else (
-    set LIBRIME_SOURCE_DIR=C:\dev\librime
+    echo [ERR] 未找到 librime 源码：请先运行 scripts\get-librime.cmd，或设置 LIBRIME_SOURCE_DIR
+    exit /b 1
   )
 )
-if "%VCPKG_INSTALLED_DIR%"=="" set VCPKG_INSTALLED_DIR=C:\dev\vcpkg\installed
+if "%VCPKG_INSTALLED_DIR%"=="" (
+  if "%VCPKG_ROOT%"=="" (
+    echo [ERR] 请设置 VCPKG_ROOT（vcpkg 根目录）或 VCPKG_INSTALLED_DIR（installed 目录）
+    exit /b 1
+  )
+  set VCPKG_INSTALLED_DIR=%VCPKG_ROOT%\installed
+)
 set TRIPLET=x64-windows-static
 
 echo [1/2] configure build (x64)...

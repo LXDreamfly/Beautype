@@ -58,3 +58,5 @@ third_party/downloads/
 third_party/boost/
 third_party/boost_1_87_0/
 third_party/boost_1_87_0.zip
+cmake/BuildPaths.local.cmake
+CMakeUserPresets.json

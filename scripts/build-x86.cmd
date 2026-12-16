@@ -9,8 +9,20 @@ if "%CMAKE_EXE%"=="" set CMAKE_EXE=C:\Program Files (x86)\Microsoft Visual Studi
 call "%VCVARS%" >nul 2>&1
 if errorlevel 1 ( echo [ERR] vcvars32 failed - check VCVARS & exit /b 1 )
 
-if "%VCPKG_INSTALLED_DIR%"=="" set VCPKG_INSTALLED_DIR=C:\dev\vcpkg\installed
-if "%BOOST_STAGE_LIB%"=="" set BOOST_STAGE_LIB=C:\boost_src\boost_1_87_0\stage-x86\lib
+if "%VCPKG_INSTALLED_DIR%"=="" (
+  if "%VCPKG_ROOT%"=="" (
+    echo [ERR] 请设置 VCPKG_ROOT（vcpkg 根目录）或 VCPKG_INSTALLED_DIR（installed 目录）
+    exit /b 1
+  )
+  set VCPKG_INSTALLED_DIR=%VCPKG_ROOT%\installed
+)
+if "%BOOST_STAGE_LIB%"=="" (
+  if "%BOOST_ROOT%"=="" (
+    echo [ERR] 请设置 BOOST_ROOT（Boost 根目录）或 BOOST_STAGE_LIB（32 位 b2 库目录）
+    exit /b 1
+  )
+  set BOOST_STAGE_LIB=%BOOST_ROOT%\stage-x86\lib
+)
 set TRIPLET=x86-windows-static
 
 echo [1/2] configure build-x86 (Win32, TSF only)...
@@ -21,7 +33,7 @@ echo [1/2] configure build-x86 (Win32, TSF only)...
   -DCMAKE_PREFIX_PATH=%VCPKG_INSTALLED_DIR%/%TRIPLET% ^
   -DGlog_INCLUDE_PATH=%VCPKG_INSTALLED_DIR%/%TRIPLET%/include ^
   -DGflags_INCLUDE_PATH=%VCPKG_INSTALLED_DIR%/%TRIPLET%/include ^
-  -DBOOST_STAGE_LIB=%BOOST_STAGE_LIB%
+  -DBEAUTYPE_BOOST_STAGE_LIB=%BOOST_STAGE_LIB%
 if errorlevel 1 ( echo [ERR] configure failed & exit /b 1 )
 
 echo [2/2] build targets rime_tsf register_tip...

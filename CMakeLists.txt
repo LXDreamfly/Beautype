@@ -1,6 +1,9 @@
 cmake_minimum_required(VERSION 3.20)
 project(rime_beautify LANGUAGES CXX)
 
+# 第三方依赖路径（Boost 等）统一在此解析，公开仓不写死任何本机路径
+include(cmake/BuildPaths.cmake)
+
 # 测试开关必须在所有 add_subdirectory 之前 enable_testing()：
 # enable_testing() 只对调用点之后添加的目录生效（CMake 目录作用域）。
 # ime_engine_smoke / ime_ui_smoke / ime_tsf_smoke 从未注册进 ctest——
@@ -120,7 +123,4 @@ target_link_libraries(deployer PRIVATE rime_engine rime_skin rime_ui rime_ipc
   ${_vcpkg_rel}/leveldb.lib ${_vcpkg_rel}/glog.lib
   ${_vcpkg_rel}/gflags_static.lib)
 # settings_window/candidate_window 直接用 boost wserialization（text_woarchive）；
-# link_directories 在 src/ime/CMakeLists.txt 里，deployer 在根 CMakeLists 看不到，
-# 这里显式补 boost stage lib 目录（与 src/ime/CMakeLists.txt:86 同一路径）。
-target_link_directories(deployer PRIVATE C:/boost_src/boost_1_87_0/stage/lib)
 target_link_options(deployer PRIVATE "/MAP:deployer.map")

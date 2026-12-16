@@ -1,0 +1,38 @@
+{
+  "version": 3,
+  "cmakeMinimumRequired": {
+    "major": 3,
+    "minor": 21,
+    "patch": 0
+  },
+  "configurePresets": [
+    {
+      "name": "windows-x64",
+      "displayName": "Windows x64 (MSVC, /MT static)",
+      "description": "需要先设置 VCPKG_ROOT；Boost 路径见 cmake/BuildPaths.cmake",
+      "generator": "Visual Studio 17 2022",
+      "architecture": "x64",
+      "binaryDir": "${sourceDir}/build",
+      "cacheVariables": {
+        "RIME_BEAUTIFY_BUILD_TESTS": "ON",
+        "VCPKG_TARGET_TRIPLET": "x64-windows-static",
+        "VCPKG_INSTALLED_DIR": "$env{VCPKG_ROOT}/installed",
+        "CMAKE_PREFIX_PATH": "$env{VCPKG_ROOT}/installed/x64-windows-static"
+      }
+    },
+    {
+      "name": "windows-x86-tsf",
+      "displayName": "Windows x86 TSF only",
+      "description": "32 位 TSF 组件；需要 VCPKG_ROOT，32 位 Boost 库用 -DBEAUTYPE_BOOST_STAGE_LIB 指定",
+      "generator": "Visual Studio 17 2022",
+      "architecture": "Win32",
+      "binaryDir": "${sourceDir}/build-x86",
+      "cacheVariables": {
+        "RIME_BEAUTIFY_BUILD_TSF_X86": "ON",
+        "VCPKG_TARGET_TRIPLET": "x86-windows-static",
+        "VCPKG_INSTALLED_DIR": "$env{VCPKG_ROOT}/installed",
+        "CMAKE_PREFIX_PATH": "$env{VCPKG_ROOT}/installed/x86-windows-static"
+      }
+    }
+  ]
+}

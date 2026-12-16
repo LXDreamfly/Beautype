@@ -1,0 +1,7 @@
+# 本机私有构建路径（此文件不入库）
+#
+# 复制本文件为同目录下的 BuildPaths.local.cmake 并按本机实际情况填写。
+# 也可改用 -D 命令行参数或 BOOST_ROOT 环境变量，三者任选其一。
+
+set(BEAUTYPE_BOOST_INCLUDE_DIR "D:/deps/boost_1_87_0" CACHE PATH "Boost 头文件根目录")
+set(BEAUTYPE_BOOST_STAGE_LIB "D:/deps/boost_1_87_0/stage/lib" CACHE PATH "Boost b2 静态库目录")

@@ -9,7 +9,7 @@
 | librime | Rime 输入引擎（静态链接 `rime-static`） | BSD-3-Clause | https://github.com/rime/librime | `7bc3fb0005a03aff1c086611e4d52bb7f6444fdd` | 不随仓库分发；`scripts/get-librime.cmd` 克隆并固定 commit；根 CMake 以 `-DLIBRIME_SOURCE_DIR` 引入 | 未改源码（构建期经 CMake 缓存变量指定 vcpkg 静态依赖路径） |
 | weasel（WeaselIPC / WeaselIPCServer） | 服务化 IPC：TSF DLL ⇄ 服务进程管道通信 | GPL-3.0 | https://github.com/rime/weasel | `d73f6295e8252ed2f7b9c12bae32e9001b1afdaa` | 不随仓库分发；`scripts/apply-weasel-patch.cmd` 克隆、固定 commit、应用本地补丁；`src/ime/CMakeLists.txt` 直接编译其 12 个源文件（见下「weasel 派生说明」） | 是（本地补丁，见下） |
 | rive-runtime | Rive 骨骼动画运行时（桌宠 D3D11 PLS 渲染） | MIT | https://github.com/rive-app/rive-runtime | `5551696a826ff546775fffe46ca78824b1f1dc51`（tag `runtime-v0.1.582` 后 1 个提交） | git submodule（`third_party/rive-runtime`）+ 本地构建配置补丁 `patches/rive-runtime-patches/premake-build-config.patch` | 是（仅 premake 构建配置，6 个文件，见下） |
-| Boost（wserialization 等） | WeaselIPC 序列化依赖（纯头 + b2 静态库） | BSL-1.0 | https://www.boost.org | 1.87.0 | 头文件 `C:/boost_inc` + b2 静态库 `stage/lib`（x86：`stage-x86/lib`，`-DBOOST_STAGE_LIB` 可覆盖） | 否 |
+| Boost（wserialization 等） | WeaselIPC 序列化依赖（纯头 + b2 静态库） | BSL-1.0 | https://www.boost.org | 1.87.0 | 头文件 `<boost_root>` + b2 静态库 `stage/lib`（x86：`stage-x86/lib`，`-DBEAUTYPE_BOOST_STAGE_LIB` 可覆盖） | 否 |
 | yaml-cpp | 皮肤 `theme.yaml` 解析 | MIT | https://github.com/jbeder/yaml-cpp | vcpkg 安装版 | `find_package(yaml-cpp CONFIG REQUIRED)` | 否 |
 | glog | librime 内部日志 | BSD-3-Clause | https://github.com/google/glog | vcpkg 安装版 | 静态链接 | 否 |
 | gflags | glog 依赖 | BSD-3-Clause | https://github.com/gflags/gflags | vcpkg 安装版 | 静态链接 | 否 |

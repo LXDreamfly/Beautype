@@ -79,10 +79,6 @@ target_compile_features(rime_frontend PUBLIC cxx_std_17)
 # 不自己发明。Boost 为官方 IPC 序列化依赖（纯头文件，third_party/boost）。
 # WeaselUtility.cpp（getUsername/is_wow64 等）随 IPC 一并编译。
 set(WEASEL_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../../third_party/weasel)
-set(BOOST_INCLUDE_DIR C:/boost_inc)
-set(BOOST_STAGE_LIB "C:/boost_src/boost_1_87_0/stage/lib" CACHE PATH
-    "Boost b2 静态库目录（x86 构建传 stage-x86/lib）")
-link_directories(${BOOST_STAGE_LIB})
 add_library(rime_ipc STATIC
   ${WEASEL_DIR}/WeaselIPC/ActionLoader.cpp
   ${WEASEL_DIR}/WeaselIPC/Committer.cpp
@@ -97,6 +93,8 @@ add_library(rime_ipc STATIC
 target_include_directories(rime_ipc PUBLIC ${IME_INCLUDE_DIR} ${WEASEL_DIR}/include
   ${BOOST_INCLUDE_DIR})
 target_compile_features(rime_ipc PUBLIC cxx_std_17)
+# Boost 头文件与静态库目录经 INTERFACE 目标传播给所有下游（含 deployer）
+target_link_libraries(rime_ipc PUBLIC beautype_boost)
 
 # --- 官方 WeaselIPCServer（服务进程端管道服务器） ---
 add_library(rime_ipc_server STATIC
@@ -111,7 +109,6 @@ target_compile_features(rime_ipc_server PUBLIC cxx_std_17)
 if(NOT RIME_BEAUTIFY_BUILD_TSF_X86)
 # leveldb/glog/gflags 显式链接 vcpkg release 版（vcpkg 同名字 debug 库会被多配置
 # 链接器误选 → _CrtDbgReport；glog 依赖 gflags → FlagRegisterer）。均为 vcpkg
-set(VCPKG_STATIC_LIB C:/dev/vcpkg/installed/x64-windows-static/lib)
 # settings_window：可视化皮肤设置面板（自绘圆角卡片 UI：GDI+；ChooseColor/
 # 链接 comdlg32.lib）。服务化后由托盘「设置」打开（服务进程内模态对话框，
 # 保存后回调热更新候选窗）。
@@ -126,8 +123,8 @@ target_include_directories(rime_server PRIVATE ${IME_INCLUDE_DIR}
   ${WEASEL_DIR}/include ${BOOST_INCLUDE_DIR})
 target_link_libraries(rime_server PRIVATE rime_engine rime_skin rime_ui
   rime_ipc_server rime_ipc rime_shared rime_i18n gdiplus shell32 shlwapi user32 ole32
-  comctl32 comdlg32 ws2_32 ${VCPKG_STATIC_LIB}/leveldb.lib
-  ${VCPKG_STATIC_LIB}/glog.lib ${VCPKG_STATIC_LIB}/gflags_static.lib
+  comctl32 comdlg32 ws2_32 ${_vcpkg_rel}/leveldb.lib
+  ${_vcpkg_rel}/glog.lib ${_vcpkg_rel}/gflags_static.lib
   winhttp urlmon)
 # 产品版本号（自动更新版本比对用；打包时按版本改写，如 0.9.0 测试版 / 1.0.0 正式版）
 target_compile_definitions(rime_server PRIVATE BEAUTYPE_VERSION="1.1.3")
